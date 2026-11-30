@@ -1,0 +1,13 @@
+{
+  "name": "quran-archive",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "أرشيف مستقل لإصدارات مجمع الملك فهد لطباعة المصحف الشريف — صفحات وصفية وروابط تحميل",
+  "license": "MIT",
+  "scripts": {
+    "fetch": "node scripts/fetch-catalog.mjs",
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/serve.mjs"
+  }
+}
