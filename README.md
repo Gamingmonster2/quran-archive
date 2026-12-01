@@ -14,8 +14,10 @@
 ## طريقة العمل
 
 1. `npm run fetch` — يسحب البيانات الوصفية من أرشيف ملفات موقع المجمع، ويحفظها في `catalog/index.json`.
-2. `npm run build` — يبني الصفحات الثابتة في `dist/`.
-3. `npm run dev` — يعرض الموقع محلياً للاستعراض.
+2. `npm run covers` — يولّد صورة الصفحة الأولى والثانية لكل ملف PDF (مضغوطة) في `catalog/covers/`، لتظهر كغلاف ومعاينة فورية.
+3. `npm run build` — يبني الصفحات الثابتة في `dist/`.
+4. `npm run dev` — يعرض الموقع محلياً للاستعراض.
+5. `npm run deploy` — ينشر على Cloudflare.
 
 لا يحتاج المشروع إلى أي مكتبات خارجية؛ يعمل على Node 22 مباشرة.
 
@@ -29,13 +31,15 @@
 ## بنية المستودع
 
 ```text
-catalog/index.json   البيانات الوصفية الموحدة
-scripts/fetch-catalog.mjs   سحب البيانات
-scripts/build.mjs   توليد الصفحات
-src/styles.css      التصميم
-src/client.js       البحث في القوائم
-src/icon.svg        الأيقونة
-dist/               الموقع المبني (غير مرفوع)
+catalog/index.json        البيانات الوصفية الموحدة
+catalog/covers/           صور الصفحة الأولى والثانية (مولّدة)
+scripts/fetch-catalog.mjs سحب البيانات
+scripts/render-covers.mjs توليد صور المعاينة
+scripts/build.mjs         توليد الصفحات
+src/styles.css            التصميم
+src/client.js             البحث في القوائم ومعاينة الملف
+src/icon.svg              الأيقونة
+dist/                     الموقع المبني (غير مرفوع)
 ```
 
 ## الحقوق

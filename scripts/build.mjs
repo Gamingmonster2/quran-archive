@@ -119,6 +119,21 @@ function mediaHtml(item, large = false) {
   </span>`
 }
 
+function previewStrip(item) {
+  const first = coverPath(item)
+  const secondFile = resolve(COVERS_DIR, `${item.slug}-2.jpg`)
+  const second = existsSync(secondFile) ? `/covers/${item.slug}-2.jpg` : ''
+  if (!first && !second) return ''
+  return `<section class="preview-strip">
+    <h2>معاينة سريعة</h2>
+    <div class="preview-strip__images">
+      ${first ? `<img src="${first}" alt="الصفحة الأولى من ${escapeHtml(item.titleAr)}" loading="lazy" decoding="async">` : ''}
+      ${second ? `<img src="${second}" alt="الصفحة الثانية من ${escapeHtml(item.titleAr)}" loading="lazy" decoding="async">` : ''}
+    </div>
+    <p class="preview-strip__hint">هذه أول صفحتين من الملف، لتشعر بالمحتوى قبل التحميل.</p>
+  </section>`
+}
+
 function kindLabel(item) {
   if (item.kind === 'journal') return 'عدد مجلة'
   if (item.kind === 'translation') return 'ترجمة'
@@ -315,6 +330,8 @@ function detailPage(item) {
           ${item.sourceUrl ? `<a class="button" href="${escapeHtml(item.sourceUrl)}" target="_blank" rel="nofollow noopener">المصدر الأصلي</a>` : ''}
         </div>
         <p class="notice">الملف مستضاف في أرشيف خارجي. إذا لم يعمل الرابط، استخدم المصدر الأصلي أو حمّله مباشرة.</p>
+
+        ${previewStrip(item)}
 
         <dl class="meta-table">
           <div><dt>النوع</dt><dd>${escapeHtml(kindLabel(item))}</dd></div>
