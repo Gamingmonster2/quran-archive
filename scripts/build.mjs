@@ -199,6 +199,9 @@ function layout({ title, description, path, content, schema, active = '', noinde
       <span class="brand__text"><b>أرشيف المجمع</b><small>إصدارات مصحف المدينة</small></span>
     </a>
     <nav class="site-nav" aria-label="أقسام الأرشيف">${nav}</nav>
+    <a class="site-main-link" href="${MAIN_SITE}" title="العودة إلى الموقع الرئيسي qurancomplex.ly">
+      الموقع الرئيسي <span aria-hidden="true">↗</span>
+    </a>
   </header>
   <main>${content}</main>
   <footer class="site-footer">
@@ -206,7 +209,7 @@ function layout({ title, description, path, content, schema, active = '', noinde
     <p>
       <a href="${OFFICIAL_SITE}" target="_blank" rel="noopener">الموقع الرسمي</a>
       <span>·</span>
-      <a href="${MAIN_SITE}">قارئ المصحف</a>
+      <a href="${MAIN_SITE}">الموقع الرئيسي · قارئ المصحف</a>
       <span>·</span>
       <a href="/about/">عن الأرشيف والحقوق</a>
     </p>
