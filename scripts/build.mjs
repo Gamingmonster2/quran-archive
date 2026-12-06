@@ -206,6 +206,7 @@ function layout({ title, description, path, content, schema, active = '', noinde
   <main>${content}</main>
   <footer class="site-footer">
     <p class="site-footer__note">نعمل في خدمة المسلمين فقط، ولسنا تابعين لمجمع الملك فهد لطباعة المصحف الشريف. جميع الحقوق للمجمع.</p>
+    <p class="site-footer__note">عمل تطوعي في خدمة المسلمين، بفضل الله وامتنانه، نسأل الله أن يتقبل منا — تقنية حديثة ووكلاء أذكياء في خدمة الإرث القرآني.</p>
     <p>
       <a href="${OFFICIAL_SITE}" target="_blank" rel="noopener">الموقع الرسمي</a>
       <span>·</span>
