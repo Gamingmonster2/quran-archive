@@ -352,3 +352,19 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.25; }
 .faq h2 { margin-bottom: 6px; }
 .faq h3 { margin: 20px 0 4px; font-size: 1.05rem; color: var(--gold); }
 .faq p { margin: 0 0 8px; line-height: 1.9; color: var(--ink, inherit); }
+
+/* صفحة مصحف المدينة PDF */
+.pdf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.pdf-card { display: flex; gap: 12px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.pdf-card__cover { width: 58px; height: auto; border-radius: 6px; border: 1px solid var(--border); flex: 0 0 auto; }
+.pdf-card__body { min-width: 0; }
+.pdf-card__body h3 { margin: 0 0 4px; font-size: 1rem; }
+.pdf-card__meta { margin: 0 0 8px; font-size: 0.8rem; color: var(--muted); }
+.pdf-card__actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; }
+.pdf-card__actions .button { padding: 7px 12px; font-size: 0.82rem; }
+@media (max-width: 520px) { .pdf-card { flex-direction: column; } .pdf-card__cover { width: 72px; } }
+
+/* روابط المصحف حسب الرواية */
+.riwayah-links { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.riwayah-links li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.riwayah-links b { min-width: 150px; }

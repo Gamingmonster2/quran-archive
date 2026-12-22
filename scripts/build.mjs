@@ -263,6 +263,8 @@ function layout({ title, description, path, content, schema, active = '', noinde
       <span>·</span>
       <a href="${MAIN_SITE}">الموقع الرئيسي · قارئ المصحف</a>
       <span>·</span>
+      <a href="/mushaf-pdf/">مصحف المدينة PDF</a>
+      <span>·</span>
       <a href="/about/">عن الأرشيف والحقوق</a>
     </p>
   </footer>
@@ -351,6 +353,7 @@ function listPage({ section, title, description, sections }) {
       <p class="eyebrow">${escapeHtml(SECTION_META[section].title)}</p>
       <h1>${escapeHtml(title)}</h1>
       <p class="lead">${escapeHtml(description)}</p>
+      ${section === 'mushaf' ? '<p class="lead"><a href="/mushaf-pdf/">صفحة واحدة لكل إصدارات مصحف المدينة PDF ←</a></p>' : ''}
       <div class="list-tools">
         <label class="search-box">
           <span class="sr-only">ابحث في القائمة</span>
@@ -599,6 +602,180 @@ function homePage() {
   })
 }
 
+/* ---------- صفحة مصحف المدينة PDF ---------- */
+const READER_EDITIONS = [
+  ['ورش', 'warsh', 'ورش'],
+  ['الدوري', 'douri', 'الدوري'],
+  ['قالون', 'qaloon', 'قالون'],
+  ['شعبة', 'shubah', 'شعبة'],
+  ['السوسي', 'susi', 'السوسي'],
+]
+
+function readerEditionFor(item) {
+  if (item.subgroup === 'hafs') return { id: 'hafs', name: 'حفص' }
+  const found = READER_EDITIONS.find(([key]) => item.titleAr.includes(key))
+  return found ? { id: found[1], name: found[2] } : null
+}
+
+function mushafPdfPage() {
+  const mushafItems = items.filter((item) => item.kind === 'mushaf')
+  const totalBytes = mushafItems.reduce((sum, item) => sum + (item.sizeBytes || 0), 0)
+  const path = '/mushaf-pdf/'
+  const title = 'مصحف المدينة PDF — حفص وقالون وورش وكل الروايات للتحميل والقراءة'
+  const description = `حمّل مصحف المدينة النبوية PDF برواية حفص وقالون وورش وشعبة والسوسي والدوري — ${mushafItems.length} إصداراً موثقاً بالحجم والبصمة والرابط المباشر، أو اقرأه أونلاين دون تحميل.`
+
+  const faqs = [
+    {
+      q: 'هل هذه ملفات مصحف المدينة الرسمية؟',
+      a: 'الملفات من إصدارات مجمع الملك فهد لطباعة المصحف الشريف كما نُشرت في أرشيفه، مع رابط المصدر عند توفره. هذا الأرشيف مستقل وليس الموقع الرسمي للمجمع.',
+    },
+    {
+      q: 'لماذا يظهر عدد 640 صفحة أحياناً؟',
+      a: 'ملف المصحف الكامل قد يضم صفحات مقدمة وخواتيم إضافة إلى 604 صفحات قرآنية مرقمة، فيصل مجموع الصور إلى 640. عند القراءة الرقمية يُعتمد ترقيم المصحف 604 صفحات، وملف PDF قد يختلف حسب الطبعة.',
+    },
+    {
+      q: 'هل يمكن قراءة مصحف المدينة بدون تحميل؟',
+      a: 'نعم. افتح القارئ على qurancomplex.ly واختر الرواية، ويمكن حفظ الصفحات للقراءة دون اتصال بعد الزيارة الأولى.',
+    },
+    {
+      q: 'كيف أتحقق من سلامة الملف بعد التحميل؟',
+      a: 'صفحة كل مادة تعرض بصمة SHA-256 عندما تكون متاحة. احسب البصمة بالأداة المناسبة على جهازك (sha256sum أو certutil) وقارنها.',
+    },
+    {
+      q: 'أي رواية أختار؟',
+      a: 'اختر رواية بلدك أو ما تحفظه: حفص هي الأكثر انتشاراً، وورش شائعة في شمال أفريقيا وغربها، وقالون في ليبيا وتونس وبعض السودان، مع شعبة والسوسي والدوري. كل الإصدارات هنا موثقة بالرواية.',
+    },
+    {
+      q: 'أين أجد مصحف المدينة برواية قالون؟',
+      a: 'قالون متوفر كملف PDF مباشر ضمن قسم «مصحف المدينة بالروايات» أدناه، وللقراءة أونلاين افتح القارئ على qurancomplex.ly/riwayah/qaloon. وينطبق الأمر نفسه على ورش وشعبة والسوسي والدوري وحفص.',
+    },
+    {
+      q: 'هل الملفات مستضافة في هذا الموقع؟',
+      a: 'لا. نربط بالأرشيف الخارجي وبالمصدر الأصلي، ولا نعيد استضافة ملفات PDF الكبيرة.',
+    },
+  ]
+
+  const groupsForPage = [
+    { title: 'مصاحف رواية حفص', items: mushafItems.filter((item) => item.subgroup === 'hafs') },
+    { title: 'مصاحف الروايات الأخرى', items: mushafItems.filter((item) => item.subgroup !== 'hafs') },
+  ].filter((part) => part.items.length > 0)
+
+  const findRiwayahItem = (key) => mushafItems.find((item) => item.subgroup === 'riwayat' && item.titleAr.includes(key))
+  const riwayahRows = [
+    { name: 'حفص', reader: 'hafs', item: mushafItems.find((item) => item.titleAr.includes('المصحف العادي')) || mushafItems.find((item) => item.subgroup === 'hafs') },
+    { name: 'قالون', reader: 'qaloon', item: findRiwayahItem('قالون') },
+    { name: 'ورش', reader: 'warsh', item: findRiwayahItem('ورش') },
+    { name: 'شعبة', reader: 'shubah', item: findRiwayahItem('شعبة') },
+    { name: 'السوسي', reader: 'susi', item: findRiwayahItem('السوسي') },
+    { name: 'الدوري', reader: 'douri', item: findRiwayahItem('الدوري') },
+  ].filter((row) => row.item)
+
+  const card = (item) => {
+    const cover = coverPath(item)
+    const reader = readerEditionFor(item)
+    return `<div class="pdf-card">
+      ${cover ? `<img class="pdf-card__cover" src="${cover}" alt="الصفحة الأولى من ${escapeHtml(item.titleAr)}" loading="lazy" decoding="async">` : ''}
+      <div class="pdf-card__body">
+        <h3>${escapeHtml(item.titleAr)}</h3>
+        <p class="pdf-card__meta">${escapeHtml(item.subgroupAr || kindLabel(item))} · ${escapeHtml(item.sizeHuman || 'PDF')}</p>
+        <p class="pdf-card__actions">
+          <a class="button button--primary" href="${escapeHtml(item.downloadUrl)}" target="_blank" rel="nofollow noopener">تحميل PDF</a>
+          <a class="button" href="${item.href}">التفاصيل</a>
+          ${reader ? `<a class="button" href="https://qurancomplex.ly/riwayah/${reader.id}">اقرأ ${escapeHtml(reader.name)} أونلاين</a>` : ''}
+        </p>
+      </div>
+    </div>`
+  }
+
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      websiteSchema(),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${SITE}${path}#page`,
+        name: 'مصحف المدينة النبوية PDF',
+        description,
+        url: `${SITE}${path}`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': `${SITE}/#website` },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: mushafItems.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.titleAr,
+            url: `${SITE}${item.href}`,
+          })),
+        },
+      },
+      breadcrumbSchema([
+        { name: 'الرئيسية', path: '/' },
+        { name: 'المصاحف', path: '/mushaf/' },
+        { name: 'مصحف المدينة PDF', path },
+      ]),
+      faqSchema(faqs, path),
+    ],
+  }
+
+  return layout({
+    title,
+    description,
+    path,
+    active: 'mushaf',
+    schema,
+    content: `<nav class="breadcrumbs" aria-label="مسار الصفحة">
+      <a href="/">الرئيسية</a><span>/</span>
+      <a href="/mushaf/">المصاحف</a><span>/</span>
+      <span>مصحف المدينة PDF</span>
+    </nav>
+    <section class="page-head">
+      <p class="eyebrow">مصحف المدينة النبوية · PDF</p>
+      <h1>مصحف المدينة النبوية PDF</h1>
+      <p class="lead">كل إصدارات مصحف المدينة النبوية بصيغة PDF في صفحة واحدة: ${mushafItems.length} ملفاً موثقاً بالحجم والمصدر، بمجموع ${escapeHtml(formatBytes(totalBytes))}. حمّل النسخة التي تريد، أو اقرأها أونلاين في القارئ دون تحميل.</p>
+      <div class="actions">
+        <a class="button button--primary" href="https://qurancomplex.ly/riwayah/hafs">اقرأ مصحف المدينة أونلاين</a>
+        <a class="button" href="#downloads">كل ملفات PDF</a>
+        <a class="button" href="https://qurancomplex.ly/juz">تصفح الأجزاء الثلاثين</a>
+      </div>
+    </section>
+
+    <section class="section-block" id="downloads">
+      <div class="section-head">
+        <h2>تحميل مصحف المدينة PDF</h2>
+        <p>${mushafItems.length} إصداراً · ${escapeHtml(formatBytes(totalBytes))} · روابط مباشرة من الأرشيف الخارجي.</p>
+      </div>
+      ${groupsForPage.map((part) => `<h2 class="section-title">${escapeHtml(part.title)}</h2>
+      <div class="pdf-grid">${part.items.map(card).join('')}</div>`).join('')}
+    </section>
+
+    <section class="section-block">
+      <div class="section-head">
+        <h2>مصحف المدينة بالروايات</h2>
+        <p>اختر روايتك: ملف PDF مباشر، أو قراءة أونلاين في القارئ.</p>
+      </div>
+      <ul class="riwayah-links">
+        ${riwayahRows.map((row) => `<li>
+          <b>مصحف المدينة برواية ${escapeHtml(row.name)}</b>
+          <a class="button button--primary" href="${escapeHtml(row.item.downloadUrl)}" target="_blank" rel="nofollow noopener">تحميل PDF</a>
+          <a class="button" href="${row.item.href}">التفاصيل</a>
+          <a class="button" href="https://qurancomplex.ly/riwayah/${row.reader}">اقرأ أونلاين</a>
+        </li>`).join('')}
+      </ul>
+    </section>
+
+    <section class="section-block prose">
+      <h2>القراءة أونلاين أم تحميل PDF؟</h2>
+      <p><b>للقراءة اليومية على الجوال:</b> استخدم <a href="https://qurancomplex.ly/riwayah/hafs">القارئ</a> فهو يعرض الصفحات المصوّرة بحجم الشاشة، ويحفظ موضعك، ويعمل دون اتصال بعد الزيارة الأولى.</p>
+      <p><b>للحفظ أو الطباعة أو المشاركة:</b> حمّل ملف PDF من الجدول أعلاه. الملفات أصلية كما نُشرت، ولا نعدّل النص القرآني.</p>
+      <h2>لماذا تختلف الأحجام؟</h2>
+      <p>تختلف من 12 ميجابايت لجزء صغير إلى أكثر من 500 ميجابايت لمصحف بجودة عالية كاملة. اختر الحجم المناسب: الأصغر للجوال، والأكبر للطباعة والتدقيق.</p>
+    </section>
+
+    ${faqSection('أسئلة شائعة عن مصحف المدينة PDF', faqs)}`,
+  })
+}
+
 function aboutPage() {
   const faqs = [
     {
@@ -685,6 +862,7 @@ function sitemap() {
     '/journal/',
     '/translations/',
     '/mushaf/',
+    '/mushaf-pdf/',
     '/books/',
     '/about/',
     ...items.map((item) => item.href),
@@ -707,6 +885,7 @@ ${groupLines}
 
 ## الاستخدام
 - كل مادة لها صفحة في الموقع، وملف PDF برابط مباشر.
+- مصحف المدينة PDF: ${SITE}/mushaf-pdf/ (كل إصدارات المصاحف في صفحة واحدة).
 - البيانات المنظمة: ${SITE}/catalog.json
 - الموقع الرسمي: ${OFFICIAL_SITE}
 - ملاحظة الحقوق: جميع المواد للمجمع، وهذا الموقع مستقل وغير تابع له.
@@ -771,6 +950,9 @@ await writeFile(resolve(DIST, 'mushaf', 'index.html'), listPage({
     { title: 'مصاحف الروايات الأخرى', items: sectionItems.mushaf.filter((item) => item.subgroup === 'riwayat') },
   ],
 }), 'utf8')
+
+await mkdir(resolve(DIST, 'mushaf-pdf'), { recursive: true })
+await writeFile(resolve(DIST, 'mushaf-pdf', 'index.html'), mushafPdfPage(), 'utf8')
 
 await mkdir(resolve(DIST, 'books'), { recursive: true })
 await writeFile(resolve(DIST, 'books', 'index.html'), listPage({
