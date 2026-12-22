@@ -347,3 +347,8 @@ h1, h2, h3 { font-family: var(--font-head); line-height: 1.25; }
 .site-footer__note { font-size: 0.8rem; color: rgba(255, 255, 255, 0.55); }
 .site-footer a { color: var(--gold-2); }
 .site-footer span { color: rgba(255, 255, 255, 0.35); padding: 0 6px; }
+
+/* الأسئلة الشائعة: عنوان سؤال ثم إجابة مباشرة */
+.faq h2 { margin-bottom: 6px; }
+.faq h3 { margin: 20px 0 4px; font-size: 1.05rem; color: var(--gold); }
+.faq p { margin: 0 0 8px; line-height: 1.9; color: var(--ink, inherit); }

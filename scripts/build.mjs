@@ -13,7 +13,10 @@ const COVERS_DIR = resolve(ROOT, 'catalog', 'covers')
 const catalog = JSON.parse(await readFile(resolve(ROOT, 'catalog', 'index.json'), 'utf8'))
 const items = Array.isArray(catalog.items) ? catalog.items : []
 const groups = Array.isArray(catalog.groups) ? catalog.groups : []
-const generatedDate = String(catalog.generatedAt || new Date().toISOString()).slice(0, 10)
+const generatedIso = String(catalog.generatedAt || new Date().toISOString())
+const generatedDate = generatedIso.slice(0, 10)
+const SITE_NAME = 'أرشيف إصدارات مجمع الملك فهد'
+const SITE_AUTHOR = 'أرشيف إصدارات مجمع الملك فهد'
 
 const SECTION_META = {
   journal: {
@@ -75,6 +78,49 @@ function formatDate(iso) {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return 'غير معروف'
   return new Intl.DateTimeFormat('ar', { dateStyle: 'long', timeZone: 'UTC' }).format(date)
+}
+
+/** بيانات مشتركة: الموقع، المسار، والأسئلة الشائعة */
+function websiteSchema() {
+  return {
+    '@type': 'WebSite',
+    '@id': `${SITE}/#website`,
+    name: SITE_NAME,
+    url: `${SITE}/`,
+    inLanguage: 'ar',
+  }
+}
+
+function breadcrumbSchema(crumbs) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: crumb.name,
+      item: `${SITE}${crumb.path}`,
+    })),
+  }
+}
+
+function faqSchema(faqs, path) {
+  return {
+    '@type': 'FAQPage',
+    '@id': `${SITE}${path}#faq`,
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.q,
+      acceptedAnswer: { '@type': 'Answer', text: item.a },
+    })),
+  }
+}
+
+function faqSection(title, faqs) {
+  return `<section class="section-block faq">
+      <h2>${escapeHtml(title)}</h2>
+      ${faqs.map((item) => `<h3>${escapeHtml(item.q)}</h3>
+      <p>${item.html || escapeHtml(item.a)}</p>`).join('')}
+    </section>`
 }
 
 function formatBytes(bytes) {
@@ -161,7 +207,7 @@ function descriptionFor(item) {
   return `${item.titleAr}، كتاب بصيغة PDF بحجم ${item.sizeHuman || 'غير معروف'}، من إصدارات مجمع الملك فهد لطباعة المصحف الشريف.`
 }
 
-function layout({ title, description, path, content, schema, active = '', noindex = false }) {
+function layout({ title, description, path, content, schema, active = '', noindex = false, article }) {
   const canonical = `${SITE}${path}`
   const fullTitle = `${title} | أرشيف المجمع`
   const nav = NAV.map((item) => (
@@ -175,14 +221,19 @@ function layout({ title, description, path, content, schema, active = '', noinde
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escapeHtml(fullTitle)}</title>
   <meta name="description" content="${escapeHtml(description)}">
-  <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow'}">
+  <meta name="robots" content="${noindex ? 'noindex, follow' : 'index, follow, max-snippet:-1, max-image-preview:large'}">
   <link rel="canonical" href="${canonical}">
-  <meta property="og:type" content="website">
+  <meta property="og:type" content="${article ? 'article' : 'website'}">
   <meta property="og:locale" content="ar">
+  <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}">
   <meta property="og:title" content="${escapeHtml(fullTitle)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:url" content="${canonical}">
   <meta property="og:image" content="${MAIN_SITE}/icon-512.png">
+  ${article ? `<meta property="article:published_time" content="${escapeHtml(article.published)}">
+  <meta property="article:modified_time" content="${escapeHtml(article.modified)}">
+  <meta property="article:author" content="${escapeHtml(article.author)}">
+  <meta property="article:section" content="${escapeHtml(article.section)}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#0f4c3a">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -246,11 +297,56 @@ function card(item) {
 function listPage({ section, title, description, sections }) {
   const all = sections.flatMap((part) => part.items)
   const total = all.length
+  const path = `/${section}/`
+  const faqs = [
+    {
+      q: `كم مادة في ${SECTION_META[section].title}؟`,
+      a: `يضم هذا القسم ${total} مادة موثقة، لكل واحدة صفحة مستقلة بالعنوان والحجم والمصدر ورابط التحميل.`,
+    },
+    {
+      q: 'هل يمكن المعاينة قبل التحميل؟',
+      a: 'نعم. صفحة كل مادة تعرض أول صفحتين من الملف المصوّرتين، مع زر «معاينة داخل الموقع» لفتح الملف في نافذة قبل تحميله.',
+    },
+    {
+      q: 'أين أجد الملف الأصلي؟',
+      a: 'كل صفحة مادة فيها رابط تحميل مباشر من الأرشيف الخارجي، ورابط المصدر الأصلي عند توفره، مع الحجم وبصمة SHA-256 للتحقق.',
+    },
+  ]
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      websiteSchema(),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${SITE}${path}#page`,
+        name: title,
+        description,
+        url: `${SITE}${path}`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': `${SITE}/#website` },
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: all.map((item, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: item.titleAr,
+            url: `${SITE}${item.href}`,
+          })),
+        },
+      },
+      breadcrumbSchema([
+        { name: 'الرئيسية', path: '/' },
+        { name: SECTION_META[section].title, path },
+      ]),
+      faqSchema(faqs, path),
+    ],
+  }
   return layout({
     title,
     description,
-    path: `/${section}/`,
+    path,
     active: SECTION_META[section].active,
+    schema,
     content: `<section class="page-head">
       <p class="eyebrow">${escapeHtml(SECTION_META[section].title)}</p>
       <h1>${escapeHtml(title)}</h1>
@@ -270,7 +366,8 @@ function listPage({ section, title, description, sections }) {
         <div class="grid">${part.items.map(card).join('')}</div>
       </section>`).join('')}
       <p class="empty" data-empty hidden>لا توجد نتائج مطابقة.</p>
-    </div>`,
+    </div>
+    ${faqSection(`أسئلة شائعة عن ${SECTION_META[section].title}`, faqs)}`,
   })
 }
 
@@ -280,15 +377,18 @@ function detailPage(item) {
     .slice(0, 4)
   const group = groups.find((entry) => entry.id === item.group)
   const description = descriptionFor(item)
-  const schema = {
-    '@context': 'https://schema.org',
+  const itemUrl = `${SITE}${item.href}`
+  const bookId = `${itemUrl}#item`
+  const book = {
     '@type': item.kind === 'journal' ? 'PublicationIssue' : 'Book',
+    '@id': bookId,
     name: item.titleAr,
     alternateName: item.titleEn,
     description,
-    url: `${SITE}${item.href}`,
+    url: itemUrl,
     inLanguage: 'ar',
     isAccessibleForFree: true,
+    dateModified: generatedIso,
     publisher: {
       '@type': 'Organization',
       name: 'مجمع الملك فهد لطباعة المصحف الشريف',
@@ -309,6 +409,32 @@ function detailPage(item) {
       },
     } : {}),
   }
+  const article = {
+    '@type': 'Article',
+    '@id': `${itemUrl}#article`,
+    headline: `${item.titleAr} — صفحة الأرشيف`,
+    description,
+    url: itemUrl,
+    mainEntity: { '@id': bookId },
+    inLanguage: 'ar',
+    author: { '@type': 'Organization', name: SITE_AUTHOR, url: `${SITE}/` },
+    publisher: { '@type': 'Organization', name: 'مجمع الملك فهد لطباعة المصحف الشريف', url: OFFICIAL_SITE },
+    datePublished: item.capturedAt || generatedIso,
+    dateModified: generatedIso,
+  }
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      websiteSchema(),
+      book,
+      article,
+      breadcrumbSchema([
+        { name: 'الرئيسية', path: '/' },
+        { name: SECTION_META[item.section].title, path: `/${item.section}/` },
+        { name: item.titleAr, path: item.href },
+      ]),
+    ],
+  }
 
   return layout({
     title: item.titleAr,
@@ -316,6 +442,12 @@ function detailPage(item) {
     path: item.href,
     active: item.section,
     schema,
+    article: {
+      published: item.capturedAt || generatedIso,
+      modified: generatedIso,
+      author: SITE_AUTHOR,
+      section: SECTION_META[item.section].title,
+    },
     content: `<nav class="breadcrumbs" aria-label="مسار الصفحة">
       <a href="/">الرئيسية</a><span>/</span>
       <a href="/${item.section}/">${escapeHtml(SECTION_META[item.section].title)}</a><span>/</span>
@@ -378,11 +510,59 @@ function homePage() {
     </a>`
   }).join('')
 
+  const faqs = [
+    {
+      q: 'ما هذا الأرشيف؟',
+      a: 'مكتبة مستقلة تجمع صفحات وصفية لإصدارات مجمع الملك فهد لطباعة المصحف الشريف: المجلة، الترجمات، المصاحف، والكتب، مع روابط تحميل مباشرة. لسنا الموقع الرسمي للمجمع ولا تابعين له.',
+    },
+    {
+      q: 'هل ملفات PDF مستضافة هنا؟',
+      a: 'لا. الملفات الكبيرة لا تُستضاف في هذا الموقع؛ كل صفحة مادة تربط بالأرشيف الخارجي وبالمصدر الأصلي عند توفره.',
+    },
+    {
+      q: 'هل النص القرآني معدّل؟',
+      a: 'لا. لا نعيد كتابة النص القرآني ولا نعدّل ملفات PDF. الصفحات وصفية، وتعرض ما نشره المصدر فقط.',
+    },
+    {
+      q: 'كيف أتحقق من سلامة الملف بعد التحميل؟',
+      a: 'صفحة كل مادة تعرض بصمة SHA-256 عندما تكون متاحة. بعد التحميل احسب البصمة السابقة بأداة مثل sha256sum على لينكس أو certutil على ويندوز وقارنها.',
+    },
+    {
+      q: 'هل المحتوى مجاني؟',
+      a: 'جميع المواد من إنتاج المجمع وجميع حقوقها محفوظة له، والاستخدام يتبع ما يسمح به. هذا الموقع مستقل ولا يبيع شيئاً.',
+    },
+  ]
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      websiteSchema(),
+      {
+        '@type': 'CollectionPage',
+        '@id': `${SITE}/#page`,
+        name: 'أرشيف إصدارات مجمع الملك فهد',
+        url: `${SITE}/`,
+        inLanguage: 'ar',
+        mainEntity: {
+          '@type': 'ItemList',
+          itemListElement: groups.map((group, index) => ({
+            '@type': 'ListItem',
+            position: index + 1,
+            name: group.titleAr,
+            url: `${SITE}${group.href}`,
+          })),
+        },
+      },
+      breadcrumbSchema([{ name: 'الرئيسية', path: '/' }]),
+      faqSchema(faqs, '/'),
+    ],
+  }
+
   return layout({
     title: 'أرشيف إصدارات مجمع الملك فهد',
     description: 'مكتبة مستقلة تجمع صفحات إصدارات مجمع الملك فهد لطباعة المصحف الشريف: المجلة، الترجمات، المصاحف، الكتب، مع روابط تحميل مباشرة.',
     path: '/',
     active: 'home',
+    schema,
     content: `<section class="hero">
       <p class="eyebrow">مكتبة مستقلة · روابط مباشرة</p>
       <h1>أرشيف إصدارات مجمع الملك فهد</h1>
@@ -413,16 +593,56 @@ function homePage() {
         <li><b>افتح صفحة المادة:</b> تجد الحجم والبصمة والمصدر ورابط التحميل.</li>
         <li><b>حمّل الملف:</b> من الأرشيف الخارجي أو من الرابط الأصلي إن تعذر الأول.</li>
       </ol>
-    </section>`,
+    </section>
+
+    ${faqSection('أسئلة شائعة', faqs)}`,
   })
 }
 
 function aboutPage() {
+  const faqs = [
+    {
+      q: 'هل هذا الموقع الرسمي لمجمع الملك فهد؟',
+      a: 'لا. هذا أرشيف مستقل يعرض صفحات وصفية وروابط، وليس الموقع الرسمي ولا تابعاً له. المرجع المعتمد لأحدث الإصدارات هو qurancomplex.gov.sa.',
+    },
+    {
+      q: 'من أين تأتي البيانات والروابط؟',
+      a: 'من أرشيف ملفات موقع المجمع (kfgqpc-resources) ومن روابط المصدر الرسمي المنشورة. نحفظ البيانات الوصفية محلياً ولا نعيد استضافة الملفات الكبيرة.',
+    },
+    {
+      q: 'هل تعدلون النص القرآني أو ملفات PDF؟',
+      a: 'لا. لا نعيد كتابة النص ولا نعدل الملفات. نصحح الوصف أو الرابط فقط عند الحاجة، ونحتفظ ببصمة الملف للتحقق.',
+    },
+    {
+      q: 'كيف أبلغ عن رابط لا يعمل أو بيانات غير دقيقة؟',
+      a: 'افتح بلاغاً في مستودع المشروع على GitHub. لا نعدل الملفات نفسها؛ نصحح الوصف أو الرابط فقط.',
+    },
+  ]
+  const schema = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      websiteSchema(),
+      {
+        '@type': 'AboutPage',
+        '@id': `${SITE}/about/#page`,
+        name: 'عن الأرشيف والحقوق',
+        url: `${SITE}/about/`,
+        inLanguage: 'ar',
+        isPartOf: { '@id': `${SITE}/#website` },
+      },
+      breadcrumbSchema([
+        { name: 'الرئيسية', path: '/' },
+        { name: 'عن الأرشيف', path: '/about/' },
+      ]),
+      faqSchema(faqs, '/about/'),
+    ],
+  }
   return layout({
     title: 'عن الأرشيف والحقوق',
     description: 'تعريف بأرشيف إصدارات مجمع الملك فهد، ومصادر البيانات، وملاحظات الحقوق والاستخدام والتواصل.',
     path: '/about/',
     active: 'about',
+    schema,
     content: `<section class="page-head">
       <p class="eyebrow">عن الأرشيف</p>
       <h1>أرشيف مستقل، وليس الموقع الرسمي</h1>
@@ -439,7 +659,8 @@ function aboutPage() {
       <p>إذا وجدت رابطاً لا يعمل أو بيانات غير دقيقة، افتح بلاغاً في مستودع المشروع. لا نعدّل الملفات نفسها؛ نصحح الوصف أو الرابط فقط.</p>
       <h2>الموقع الرسمي</h2>
       <p><a href="${OFFICIAL_SITE}" target="_blank" rel="noopener">qurancomplex.gov.sa</a> هو المرجع المعتمد لأحدث الإصدارات.</p>
-    </section>`,
+    </section>
+    ${faqSection('أسئلة شائعة', faqs)}`,
   })
 }
 
